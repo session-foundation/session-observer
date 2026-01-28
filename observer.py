@@ -26,6 +26,9 @@ import base58
 import enum
 import secrets
 from Cryptodome.Hash import keccak
+import geoip2.database
+import geoip2.errors
+import os
 import config
 import local_config
 from lmq import FutureJSON, omq_connection
@@ -96,6 +99,25 @@ class HTMLRenderState:
 SESH_DECIMALS:              int = 9
 OBSERVER_SESSION_CACHE_KEY: str = 'observer_session_cache'
 
+# Initialize GeoIP database reader
+geoip_reader = None
+geoip_db_path = os.path.join(os.path.dirname(__file__), 'GeoLite2-Country.mmdb')
+if os.path.exists(geoip_db_path):
+    try:
+        geoip_reader = geoip2.database.Reader(geoip_db_path)
+    except Exception as e:
+        print(f"Warning: Failed to load GeoIP database: {e}", file=sys.stderr)
+
+def get_country_code(ip_address):
+    """Get ISO country code from IP address. Returns None if not found or database not available."""
+    if not geoip_reader or not ip_address:
+        return None
+    try:
+        response = geoip_reader.country(ip_address)
+        return response.country.iso_code
+    except (geoip2.errors.AddressNotFoundError, ValueError, AttributeError):
+        return None
+
 # Make a dict of config.* to pass to templating
 conf = {x: getattr(config, x) for x in dir(config) if not x.startswith('__')}
 
@@ -135,6 +157,16 @@ def datetime_ago(value):
         disp += '{}d '.format(delta.days)
     disp += '{:d}:{:02d}:{:02d}'.format(delta.seconds // 3600, delta.seconds // 60 % 60, delta.seconds % 60)
     return disp
+
+@app.template_filter('country_flag')
+def country_flag(country_code):
+    """Convert ISO 3166-1 alpha-2 country code to flag emoji."""
+    if not country_code or len(country_code) != 2:
+        return '❓'
+    # Unicode flag emojis are made by combining Regional Indicator Symbol letters
+    # Offset from 'A' is 0x1F1E6, so 'A' = 0x1F1E6, 'B' = 0x1F1E7, etc.
+    country_code = country_code.upper()
+    return ''.join(chr(0x1F1E6 + ord(c) - ord('A')) for c in country_code)
 
 
 @app.template_filter('reltime')
@@ -280,7 +312,7 @@ def get_sns_future(omq, oxend):
                     'last_reward_transaction_index', 'active', 'funded', 'earned_downtime_blocks',
                     'service_node_version', 'contributors', 'total_contributed', 'total_reserved',
                     'staking_requirement', 'portions_for_operator', 'operator_address', 'pubkey_ed25519',
-                    'last_uptime_proof', 'state_height', 'swarm_id') } })
+                    'last_uptime_proof', 'state_height', 'swarm_id', 'public_ip') } })
 
 def get_sns(sns_future, info_future):
     info = info_future.get()
@@ -291,6 +323,12 @@ def get_sns(sns_future, info_future):
         sn['contribution_open'] = sn['staking_requirement'] - sn.get('total_reserved', sn['total_contributed'])
         sn['contribution_required'] = sn['staking_requirement'] - sn['total_contributed']
         sn['num_contributions'] = sum(len(x['locked_contributions']) for x in sn['contributors'] if 'locked_contributions' in x)
+        
+        # Add country code based on public IP
+        if 'public_ip' in sn and sn['public_ip']:
+            sn['country_code'] = get_country_code(sn['public_ip'])
+        else:
+            sn['country_code'] = None
 
         if sn['active']:
             active_sns.append(sn)

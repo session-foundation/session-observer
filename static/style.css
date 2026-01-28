@@ -598,3 +598,16 @@ img.qr {
     opacity: 1;
     transform: translateY(0);
 }
+
+/* Country flag styling */
+.country-flag {
+    text-align: center;
+    font-size: 1.5em;
+    width: 50px;
+    min-width: 50px;
+}
+
+.flag-icon {
+    display: inline-block;
+    line-height: 1;
+}
