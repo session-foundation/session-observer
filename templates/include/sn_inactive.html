@@ -1,6 +1,7 @@
 <table style="width:100%">
     <thead>
         <tr>
+            <td>Country</td>
             <td>Public Key</td>
             <td>Contributors</td>
             <td>Operator Fee (%)</td>
@@ -13,6 +14,13 @@
     <tbody>
         {%for sn in (inactive_sns | sort(attribute='earned_downtime_blocks,state_height,last_uptime_proof,service_node_pubkey'))[:limit_inactive]%}
             <tr>
+                <td class="country-flag">
+                    {%if sn.country_code%}
+                        <span class="flag-icon" title="{{sn.country_code}}">{{sn.country_code | country_flag}}</span>
+                    {%else%}
+                        <span title="Unknown location">❓</span>
+                    {%endif%}
+                </td>
                 {%include 'include/sn_kcf.html'%}
                 <td>{{sn.state_height}}</td>
                 <td>{{sn.last_uptime_proof | from_timestamp | ago if sn.last_uptime_proof > 0 else "Not Received"}}</td>
@@ -24,7 +32,7 @@
 
         {%if limit_inactive and inactive_sns | count > limit_inactive%}
             <tr>
-                <td class="sn-more" colspan="6"><a href="/service_nodes#service-nodes-inactive">+ {{inactive_sns | count - limit_inactive}} more ↪</a></td>
+                <td class="sn-more" colspan="7"><a href="/service_nodes#service-nodes-inactive">+ {{inactive_sns | count - limit_inactive}} more ↪</a></td>
             </tr>
         {%endif%}
     </tbody>

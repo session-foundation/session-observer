@@ -5,9 +5,18 @@ awesome, safe.
 
 ## Prerequisite packages 
 
-    sudo apt install build-essential pkg-config libsodium-dev libzmq3-dev python3-dev python3-flask python3-babel python3-pygments python3-oxenmq python3-pycryptodome python3-nacl python3-pysodium python3-qrcode
+    sudo apt install build-essential pkg-config libsodium-dev libzmq3-dev python3-dev python3-flask python3-babel python3-pygments python3-oxenmq python3-pycryptodome python3-nacl python3-pysodium python3-qrcode python3-geoip2
 
 Note that the last requirement (python3-oxenmq) comes from the Oxen repository (https://deb.oxen.io).
+
+## GeoIP Country Flags (Optional)
+
+The observer can display country flags for service nodes based on their IP addresses. To enable this feature:
+
+1. Download the GeoLite2-Country database from MaxMind (free account required)
+2. Place the `GeoLite2-Country.mmdb` file in the observer root directory
+
+See [GEOIP_SETUP.md](GEOIP_SETUP.md) for detailed setup instructions.
 
 ## Running in debug mode
 
