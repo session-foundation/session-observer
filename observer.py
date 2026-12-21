@@ -372,7 +372,39 @@ def get_arbitrum_events_paginated(count_limit=500, skip=0):
         if events is None:
             return events, pagination
         pagination = res.get("pagination")
+        times = get_l2_block_times({e['block'] for e in events})
+        for e in events:
+            e['timestamp'] = times.get(e['block'])
     return events, pagination
+
+l2_block_times = {}
+l2_block_times_retry_at = 0
+
+def get_l2_block_times(blocks):
+    """Unix times of the given Arbitrum blocks, leaving out those not known yet. Block times never
+    change, so they are cached for the lifetime of the process. The public RPC limits requests per
+    address, so each call looks up at most 100 blocks, newest first (a page with more fills in as it
+    is reloaded), and lookups pause for a minute after a failure."""
+    global l2_block_times_retry_at
+    if len(l2_block_times) > 100000:
+        l2_block_times.clear()
+    times = {b: l2_block_times[b] for b in blocks if b in l2_block_times}
+    missing = sorted(blocks - times.keys(), reverse=True)[:100]
+    if not missing or time.time() < l2_block_times_retry_at:
+        return times
+    rpc_url = config.arbitrum_rpc_url if get_network_type() == NetworkType.Mainnet else config.arbitrum_sepolia_rpc_url
+    try:
+        response = requests.post(rpc_url, timeout=5, json=[
+            {"jsonrpc": "2.0", "id": b, "method": "eth_getBlockByNumber", "params": [hex(b), False]}
+            for b in missing])
+        response.raise_for_status()
+        for r in response.json():
+            if r.get("result"):
+                times[r["id"]] = l2_block_times[r["id"]] = int(r["result"]["timestamp"], 16)
+    except Exception as e:
+        l2_block_times_retry_at = time.time() + 60
+        print(f"Error querying Arbitrum block times via {rpc_url}: {e}", file=sys.stderr)
+    return times
 
 @app.context_processor
 def template_globals():
