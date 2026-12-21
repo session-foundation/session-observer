@@ -26,9 +26,12 @@ import base58
 import enum
 import secrets
 from Cryptodome.Hash import keccak
-import geoip2.database
-import geoip2.errors
 import os
+try:
+    import geoip2.database
+    import geoip2.errors
+except ImportError:
+    geoip2 = None  # optional: without it the country is shown as unknown
 import config
 import local_config
 from lmq import FutureJSON, omq_connection
@@ -102,7 +105,7 @@ OBSERVER_SESSION_CACHE_KEY: str = 'observer_session_cache'
 # Initialize GeoIP database reader
 geoip_reader = None
 geoip_db_path = os.path.join(os.path.dirname(__file__), 'GeoLite2-Country.mmdb')
-if os.path.exists(geoip_db_path):
+if geoip2 and os.path.exists(geoip_db_path):
     try:
         geoip_reader = geoip2.database.Reader(geoip_db_path)
     except Exception as e:
@@ -323,7 +326,7 @@ def get_sns(sns_future, info_future):
         sn['contribution_open'] = sn['staking_requirement'] - sn.get('total_reserved', sn['total_contributed'])
         sn['contribution_required'] = sn['staking_requirement'] - sn['total_contributed']
         sn['num_contributions'] = sum(len(x['locked_contributions']) for x in sn['contributors'] if 'locked_contributions' in x)
-        
+
         # Add country code based on public IP
         if 'public_ip' in sn and sn['public_ip']:
             sn['country_code'] = get_country_code(sn['public_ip'])
