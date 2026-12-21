@@ -141,6 +141,7 @@
         <table class="Table">
             <thead>
             <tr>
+                <td>Time (UTC)</td>
                 <td>L2 Height</td>
                 <td>Type</td>
                 <td>Action</td>
@@ -152,6 +153,7 @@
             {% import 'include/arb_event_symbol.html' as event_symbol %}
             {% for e in arbitrum_events %}
                 <tr class="block">
+                    <td style="white-space: nowrap">{% if e.timestamp %}{{e.timestamp | from_timestamp | format_datetime("yyyy-MM-dd HH:mm:ss")}}{% else %}–{% endif %}</td>
                     <td><a href="{{ render_state.arbiscan_url }}/block/{{ e.block }}">{{ e.block | thousands_comma }}</a></td>
                     <td aria-label="{{ e.name }}">{{event_symbol.display_event(e, render_state)}}</td>
                     <td>{{event_symbol.display_event(e, render_state, action=true)}}</td>
@@ -216,6 +218,7 @@
         <table class="Table">
           <thead>
             <tr>
+                <td>Time (UTC)</td>
                 <td>Height</td>
                 <td>Age [h:m:s]</td>
                 <td>Size</td>
@@ -234,6 +237,7 @@
               {% if b.txs | length > 0 and b.txs[0].coinbase %}
                 {% set tx_i = 1 %}
                 <tr class="block">
+                  <td style="white-space: nowrap">{{b.timestamp | from_timestamp | format_datetime("yyyy-MM-dd HH:mm:ss")}}</td>
                   <td><a href="/block/{{b.height}}">{{ b.height | thousands_comma }}</a></td>
                   <td title="{{b.timestamp | from_timestamp | format_datetime}}">{{b.timestamp | from_timestamp | ago}}</td>
                   <td>{{b.block_size | si}}</td>
@@ -246,6 +250,7 @@
               {% else %}
                 {# no miner tx, e.g. from batching #}
                 <tr class="block">
+                  <td style="white-space: nowrap">{{b.timestamp | from_timestamp | format_datetime("yyyy-MM-dd HH:mm:ss")}}</td>
                   <td><a href="/block/{{ b.height }}">{{ b.height | thousands_comma }}</a></td>
                   <td title="{{b.timestamp | from_timestamp | format_datetime}}">{{b.timestamp | from_timestamp | ago}}</td>
                   <td>{{b.block_size | si}}</td>
@@ -258,6 +263,7 @@
               {%endif%}
               {% for tx in b.txs[tx_i:] %}
                 <tr class="tx">
+                  <td style="white-space: nowrap">{{b.timestamp | from_timestamp | format_datetime("yyyy-MM-dd HH:mm:ss")}}</td>
                   <td></td>
                   <td></td>
                   <td></td>

@@ -12,6 +12,7 @@
     <table style="width:100%">
         <thead>
             <tr>
+                <td title="When this node received the transaction">Time (UTC)</td>
                 <td title="How long ago the transaction was received by this node">Age [h:m:s]</td>
                 <td>Type</td>
                 <td>Transaction Hash</td>
@@ -25,6 +26,7 @@
         {% import 'include/tx_fee.html' as fee %}
         {% for tx in mempool.txs[:mempool_limit] %}
             <tr>
+                <td style="white-space: nowrap">{{tx.received_timestamp | from_timestamp | format_datetime("yyyy-MM-dd HH:mm:ss")}}</td>
                 <td title="{{tx.received_timestamp | from_timestamp | format_datetime}}">{{tx.received_timestamp | from_timestamp | ago}}</td>
                 <td>{{symbol.display(tx)}}</td>
                 <td><a href="/tx/{{tx.tx_hash}}">{{tx.tx_hash}}</a></td>
