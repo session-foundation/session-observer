@@ -303,7 +303,7 @@ def get_sns(sns_future, info_future):
 
 def get_quorums_future(omq, oxend, height):
     return FutureJSON(omq, oxend, 'rpc.get_quorum_state', 30,
-            args={ 'start_height': height-55, 'end_height': height })
+            args={ 'start_height': max(0, height-55), 'end_height': height })
 
 
 def get_quorums(quorums_future):
@@ -490,7 +490,7 @@ def main(refresh=None, page=0, per_page=None, first=None, last=None, style=None,
     accrued = accrued.get()
     accrued_total = (
             sum(amt for _, amt in accrued['balances'].items()) if 'balances' in accrued else
-            sum(accrued['amounts']))
+            sum(accrued.get('amounts') or []))
 
     render_state: HTMLRenderState = get_render_state()
     return flask.render_template('index.html',
